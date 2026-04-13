@@ -54,7 +54,7 @@ const LEVEL_MAP = [
     [1,1,0,0,1,1,1,1,1,0,0,1,1],
     [0,0,0,0,0,0,0,0,0,0,0,0,0],
     [0,0,1,1,0,0,5,0,0,1,1,0,0],
-    [0,0,1,1,0,0,5,0,0,1,1,0,0]
+    [0,0,1,1,0,0,0,0,0,1,1,0,0]
 ];
 
 // 粒子效果类
@@ -191,23 +191,22 @@ class Tank {
             return false;
         }
 
-        const checkPoints = [
-            { x: newX + 5, y: newY + 5 },
-            { x: newX + this.width - 6, y: newY + 5 },
-            { x: newX + 5, y: newY + this.height - 6 },
-            { x: newX + this.width - 6, y: newY + this.height - 6 }
+        const corners = [
+            { x: newX, y: newY },
+            { x: newX + this.width - 1, y: newY },
+            { x: newX, y: newY + this.height - 1 },
+            { x: newX + this.width - 1, y: newY + this.height - 1 }
         ];
 
-        for (let point of checkPoints) {
-            const col = Math.floor(point.x / CELL_SIZE);
-            const row = Math.floor(point.y / CELL_SIZE);
+        for (let corner of corners) {
+            const col = Math.floor(corner.x / CELL_SIZE);
+            const row = Math.floor(corner.y / CELL_SIZE);
             
             if (row >= 0 && row < MAP_SIZE && col >= 0 && col < MAP_SIZE) {
                 const terrain = game.map[row][col];
-                if (terrain === TERRAIN.BRICK || terrain === TERRAIN.STEEL) {
-                    return false;
-                }
-                if (terrain === TERRAIN.BASE && !(this instanceof PlayerTank)) {
+                if (terrain === TERRAIN.BRICK || 
+                    terrain === TERRAIN.STEEL || 
+                    terrain === TERRAIN.BASE) {
                     return false;
                 }
                 if (terrain === TERRAIN.WATER && !(this instanceof PlayerTank && this.hasShip)) {
