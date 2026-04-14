@@ -357,7 +357,7 @@ class PlayerTank extends Tank {
     }
 
     respawn() {
-        this.x = 6 * CELL_SIZE + 2;
+        this.x = 4 * CELL_SIZE + 2;
         this.y = 12 * CELL_SIZE + 2;
         this.direction = DIRECTION.UP;
         this.power = 1;
@@ -475,6 +475,7 @@ class Game {
         this.freezeTime = 0;
         this.shovelTime = 0;
         this.keys = {};
+        this.loopRunning = false;
         
         this.initEvents();
         this.initMap();
@@ -482,16 +483,40 @@ class Game {
 
     initEvents() {
         window.addEventListener('keydown', (e) => {
-            this.keys[e.key.toLowerCase()] = true;
+            const key = e.key.toLowerCase();
+            const code = e.code;
+            
+            this.keys[key] = true;
+            
+            if (code === 'KeyW' || code === 'ArrowUp') this.keys['up'] = true;
+            if (code === 'KeyS' || code === 'ArrowDown') this.keys['down'] = true;
+            if (code === 'KeyA' || code === 'ArrowLeft') this.keys['left'] = true;
+            if (code === 'KeyD' || code === 'ArrowRight') this.keys['right'] = true;
+            
             if (this.state === 'playing') {
-                if (e.key.toLowerCase() === 'j') {
-                    this.player.fire(this.player.power);
+                if (key === 'j' || key === ' ' || code === 'KeyJ' || code === 'Space') {
+                    e.preventDefault();
+                    if (this.player && this.player.active) {
+                        this.player.fire(this.player.power);
+                    }
+                }
+                if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key) ||
+                    ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+                    e.preventDefault();
                 }
             }
         });
         
         window.addEventListener('keyup', (e) => {
-            this.keys[e.key.toLowerCase()] = false;
+            const key = e.key.toLowerCase();
+            const code = e.code;
+            
+            this.keys[key] = false;
+            
+            if (code === 'KeyW' || code === 'ArrowUp') this.keys['up'] = false;
+            if (code === 'KeyS' || code === 'ArrowDown') this.keys['down'] = false;
+            if (code === 'KeyA' || code === 'ArrowLeft') this.keys['left'] = false;
+            if (code === 'KeyD' || code === 'ArrowRight') this.keys['right'] = false;
         });
     }
 
@@ -509,7 +534,7 @@ class Game {
         this.enemyCount = 20;
         this.initMap();
         
-        this.player = new PlayerTank(6 * CELL_SIZE + 2, 12 * CELL_SIZE + 2);
+        this.player = new PlayerTank(4 * CELL_SIZE + 2, 12 * CELL_SIZE + 2);
         this.player.shieldTime = 180;
         
         this.enemies = [];
@@ -517,9 +542,14 @@ class Game {
         this.particles = [];
         this.freezeTime = 0;
         this.shovelTime = 0;
+        this.keys = {};
         
         this.updateUI();
-        this.gameLoop();
+        
+        if (!this.loopRunning) {
+            this.loopRunning = true;
+            this.gameLoop();
+        }
     }
 
     restart() {
@@ -563,12 +593,22 @@ class Game {
     }
 
     handleInput() {
-        if (!this.player.active) return;
+        if (!this.player || !this.player.active) return;
         
-        if (this.keys['w']) this.player.move(DIRECTION.UP, this);
-        else if (this.keys['s']) this.player.move(DIRECTION.DOWN, this);
-        else if (this.keys['a']) this.player.move(DIRECTION.LEFT, this);
-        else if (this.keys['d']) this.player.move(DIRECTION.RIGHT, this);
+        let moved = false;
+        
+        if (this.keys['w'] || this.keys['arrowup'] || this.keys['up']) {
+            moved = this.player.move(DIRECTION.UP, this);
+        }
+        if (this.keys['s'] || this.keys['arrowdown'] || this.keys['down']) {
+            moved = this.player.move(DIRECTION.DOWN, this);
+        }
+        if (this.keys['a'] || this.keys['arrowleft'] || this.keys['left']) {
+            moved = this.player.move(DIRECTION.LEFT, this);
+        }
+        if (this.keys['d'] || this.keys['arrowright'] || this.keys['right']) {
+            moved = this.player.move(DIRECTION.RIGHT, this);
+        }
     }
 
     update() {
@@ -950,11 +990,14 @@ class Game {
     }
 
     gameLoop() {
-        if (this.state === 'playing') {
-            this.update();
-            this.draw();
-            requestAnimationFrame(() => this.gameLoop());
+        if (this.state !== 'playing') {
+            this.loopRunning = false;
+            return;
         }
+        
+        this.update();
+        this.draw();
+        requestAnimationFrame(() => this.gameLoop());
     }
 }
 
